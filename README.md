@@ -4,7 +4,7 @@
 
 ## Текущий статус
 
-Репозиторий содержит развёртываемый MVP-каркас: React + TypeScript frontend, FastAPI backend, PostgreSQL, SQLAlchemy ORM, Alembic-миграции, базовый каталог источников, доменные сущности утверждений и аудит событий, Docker Compose и CI.
+Репозиторий содержит развёртываемый MVP-каркас: React + TypeScript frontend (production-сборка через Nginx), FastAPI backend, PostgreSQL, SQLAlchemy ORM, Alembic-миграции, каталог источников, реестр утверждений с процессом проверки, сводная статистика, аудит событий, Docker Compose и CI.
 
 **Важно:** аутентификация, авторизация по организациям и production hardening ещё не завершены. Не выставляйте API в публичную сеть и не загружайте конфиденциальные данные до завершения этих этапов.
 
@@ -23,9 +23,9 @@ docker compose up --build
 - API: http://localhost:8000
 - Swagger UI: http://localhost:8000/docs
 - Readiness: http://localhost:8000/health/ready
-- Web UI: http://localhost:5173
+- Web UI: http://localhost:8080
 
-При старте API применяет миграции Alembic автоматически.
+При старте API применяет миграции Alembic автоматически. Веб-клиент отдаётся Nginx на порту 8080.
 
 ## Стек и структура
 
