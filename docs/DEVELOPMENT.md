@@ -4,7 +4,7 @@
 
 1. Скопируйте `.env.example` в `.env` и задайте уникальный пароль PostgreSQL.
 2. Запустите `docker compose up --build`.
-3. API доступен на `http://localhost:8000`, Swagger — `/docs`, веб-клиент — `http://localhost:5173`.
+3. API доступен на `http://localhost:8000`, Swagger — `/docs`, веб-клиент — `http://localhost:8080`.
 4. При старте API выполняется `alembic upgrade head`. Миграции — единственный штатный способ изменения схемы.
 
 ## Backend без Docker
