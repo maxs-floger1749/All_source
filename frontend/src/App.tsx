@@ -41,6 +41,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export default function App() {
   const [sources, setSources] = useState<Source[]>([]);
+  const [allSources, setAllSources] = useState<Source[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
   const [stats, setStats] = useState<Stats>({ sources: 0, claims: 0, claims_pending_review: 0 });
   const [query, setQuery] = useState("");
@@ -53,15 +54,17 @@ export default function App() {
   const [busy, setBusy] = useState(false);
 
   async function loadAll() {
-    const [sourceRows, claimRows, summary] = await Promise.all([
+    const [sourceRows, allSourceRows, claimRows, summary] = await Promise.all([
       request<Source[]>(`/api/v1/sources?q=${encodeURIComponent(query)}`),
+      request<Source[]>("/api/v1/sources"),
       request<Claim[]>("/api/v1/claims"),
       request<Stats>("/api/v1/stats"),
     ]);
     setSources(sourceRows);
+    setAllSources(allSourceRows);
     setClaims(claimRows);
     setStats(summary);
-    if (!claimSource && sourceRows.length) setClaimSource(sourceRows[0].id);
+    if (!claimSource && allSourceRows.length) setClaimSource(allSourceRows[0].id);
   }
 
   useEffect(() => {
@@ -119,7 +122,7 @@ export default function App() {
     }
   }
 
-  const sourceName = (id: string) => sources.find((source) => source.id === id)?.title ?? "Источник";
+  const sourceName = (id: string) => allSources.find((source) => source.id === id)?.title ?? "Источник";
 
   return (
     <main className="shell">
@@ -167,7 +170,7 @@ export default function App() {
         <div className="panel-head"><h3>Зафиксировать утверждение</h3><span>С обязательной привязкой к источнику</span></div>
         <form onSubmit={addClaim} className="source-form">
           <label>Источник<select value={claimSource} onChange={e => setClaimSource(e.target.value)} required>
-            {sources.map(source => <option key={source.id} value={source.id}>{source.title}</option>)}
+            {allSources.map(source => <option key={source.id} value={source.id}>{source.title}</option>)}
           </select></label>
           <label>Текст утверждения<input value={claimText} onChange={e => setClaimText(e.target.value)} required minLength={5} maxLength={10000} placeholder="Формулировка для последующей проверки" /></label>
           <button type="submit" disabled={busy || !sources.length}>Добавить утверждение</button>
