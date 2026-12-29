@@ -1,8 +1,10 @@
+import os
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session
@@ -36,6 +38,11 @@ class ClaimRecord(ClaimCreate):
     status: ReviewStatus
     created_at: datetime
     model_config = {"from_attributes": True}
+
+
+class ClaimReviewUpdate(BaseModel):
+    status: ReviewStatus
+    confidence_note: str | None = Field(default=None, max_length=1000)
 
 
 class AuditRecord(BaseModel):
@@ -123,6 +130,39 @@ def create_claim(payload: ClaimCreate, db: Annotated[Session, Depends(get_db)]) 
     db.commit()
     db.refresh(record)
     return record
+
+
+@app.patch("/api/v1/claims/{claim_id}", response_model=ClaimRecord, tags=["Утверждения"])
+def review_claim(
+    claim_id: UUID,
+    payload: ClaimReviewUpdate,
+    db: Annotated[Session, Depends(get_db)],
+) -> Claim:
+    record = db.get(Claim, claim_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Утверждение не найдено")
+    previous_status = record.status.value
+    record.status = payload.status
+    if payload.confidence_note is not None:
+        record.confidence_note = payload.confidence_note
+    db.add(AuditEvent(
+        action="claim.reviewed",
+        object_type="claim",
+        object_id=str(record.id),
+        details=f"{previous_status} -> {record.status.value}",
+    ))
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+@app.get("/api/v1/stats", tags=["Аналитика"])
+def get_stats(db: Annotated[Session, Depends(get_db)]) -> dict[str, int]:
+    from sqlalchemy import func
+    source_count = db.scalar(select(func.count()).select_from(Source)) or 0
+    claim_count = db.scalar(select(func.count()).select_from(Claim)) or 0
+    pending_count = db.scalar(select(func.count()).select_from(Claim).where(Claim.status == ReviewStatus.proposed)) or 0
+    return {"sources": source_count, "claims": claim_count, "claims_pending_review": pending_count}
 
 
 @app.get("/api/v1/audit", response_model=list[AuditRecord], tags=["Аудит"])
