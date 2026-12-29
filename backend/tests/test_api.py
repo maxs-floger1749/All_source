@@ -78,9 +78,19 @@ def test_claim_requires_existing_source_and_is_audited(client):
     claims = client.get("/api/v1/claims")
     assert claims.status_code == 200
     assert len(claims.json()) == 1
+    reviewed = client.patch(f"/api/v1/claims/{claim.json()['id']}", json={
+        "status": "supported",
+        "confidence_note": "Подтверждено независимым источником",
+    })
+    assert reviewed.status_code == 200
+    assert reviewed.json()["status"] == "supported"
+
+    stats = client.get("/api/v1/stats")
+    assert stats.json() == {"sources": 1, "claims": 1, "claims_pending_review": 0}
+
     audit = client.get("/api/v1/audit")
     assert audit.status_code == 200
-    assert {event["action"] for event in audit.json()} == {"source.created", "claim.created"}
+    assert {event["action"] for event in audit.json()} == {"source.created", "claim.created", "claim.reviewed"}
 
 
 def test_missing_source_returns_404(client):
